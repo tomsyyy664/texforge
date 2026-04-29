@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: https:;">
+  <title>TeXForge</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']], packages: {'[+]': ['ams']} },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] },
+      startup: { ready() { MathJax.startup.defaultReady(); } }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script"></script>
+</head>
+<body>
+  <!-- CUSTOM TITLEBAR -->
+  <div id="titlebar" style="position:relative;">
+    <div id="titlebar-drag">
+      <span id="app-logo">⚗ テックスフォージ <span>TeXForge v1.0</span></span>
+      <span id="current-file-title">Sin archivo</span>
+    </div>
+    <div id="window-controls">
+      <button class="wc-btn theme-btn" id="btn-theme" title="Color de interfaz">CLR</button>
+      <button class="wc-btn" id="btn-minimize" title="Minimizar">MIN</button>
+      <button class="wc-btn" id="btn-maximize" title="Maximizar">MAX</button>
+      <button class="wc-btn danger" id="btn-close" title="Cerrar">END</button>
+    </div>
+    <!-- THEME PICKER -->
+    <div id="theme-picker" style="display:none;position:absolute;top:36px;right:0;background:#0f0018;border:1px solid #ff00aa;padding:12px 14px;z-index:9999;min-width:220px;">
+      <div style="font-size:10px;color:#00ffcc;letter-spacing:0.12em;margin-bottom:10px;">▸ COLOR DE INTERFAZ</div>
+      <div id="theme-swatches" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;">
+        <span class="th-sw" data-color="#ff00aa" style="background:#ff00aa" title="Magenta"></span>
+        <span class="th-sw" data-color="#00ffcc" style="background:#00ffcc" title="Cian"></span>
+        <span class="th-sw" data-color="#ffee00" style="background:#ffee00" title="Amarillo"></span>
+        <span class="th-sw" data-color="#ff3355" style="background:#ff3355" title="Rojo"></span>
+        <span class="th-sw" data-color="#aa44ff" style="background:#aa44ff" title="Violeta"></span>
+        <span class="th-sw" data-color="#ff8800" style="background:#ff8800" title="Naranja"></span>
+        <span class="th-sw" data-color="#00ff88" style="background:#00ff88" title="Verde"></span>
+        <span class="th-sw" data-color="#4488ff" style="background:#4488ff" title="Azul"></span>
+        <span class="th-sw" data-color="#ff44aa" style="background:#ff44aa" title="Rosa"></span>
+        <span class="th-sw" data-color="#ffffff" style="background:#ffffff;border:1px solid #444" title="Blanco"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:10px;color:#886699;">CUSTOM:</span>
+        <input type="color" id="custom-color" value="#ff00aa" style="width:32px;height:22px;border:1px solid #444;background:none;cursor:pointer;padding:0;">
+        <button id="apply-custom-color" style="padding:3px 10px;background:#ff00aa;color:#0a0010;border:none;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:0.1em;">APLICAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div id="sidebar-top">
+        <div class="sidebar-section-header">
+          <span>Explorador</span>
+          <div class="header-actions">
+            <button class="icon-btn" id="btn-open-folder" title="Abrir carpeta">DIR</button>
+            <button class="icon-btn" id="btn-new-file" title="Nuevo archivo">NEW</button>
+            <button class="icon-btn" id="btn-new-folder" title="Nueva carpeta">MKD</button>
+          </div>
+        </div>
+        <div id="file-tree">
+          <div class="no-workspace">
+            <div class="no-ws-icon">📂</div>
+            <div class="no-ws-text">Sin carpeta abierta</div>
+            <button class="btn-open-ws" id="btn-open-ws-main">Abrir carpeta</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sidebar-bottom">
+        <div class="sidebar-section-header"><span>Estado LaTeX</span></div>
+        <div id="latex-status">
+          <div class="engine-row" id="engine-pdflatex"><span class="engine-dot"></span><span>pdflatex</span><span class="engine-badge checking">...</span></div>
+          <div class="engine-row" id="engine-xelatex"><span class="engine-dot"></span><span>xelatex</span><span class="engine-badge checking">...</span></div>
+          <div class="engine-row" id="engine-lualatex"><span class="engine-dot"></span><span>lualatex</span><span class="engine-badge checking">...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div id="main-area">
+
+      <!-- TABS -->
+      <div id="tab-bar">
+        <div id="tabs-list"></div>
+        <div id="tab-bar-right">
+          <div id="compile-engine-select">
+            <select id="engine-selector">
+              <option value="pdflatex">pdfLaTeX</option>
+              <option value="xelatex">XeLaTeX</option>
+              <option value="lualatex">LuaLaTeX</option>
+            </select>
+          </div>
+          <button class="btn-layout" id="btn-layout-split" title="Vista dividida">SPL</button>
+          <button class="btn-layout" id="btn-layout-editor" title="Solo editor">EDT</button>
+          <button class="btn-layout" id="btn-layout-preview" title="Solo preview">PRV</button>
+          <button id="btn-compile" class="btn-compile" title="Compilar (F5)">▶ Compilar</button>
+        </div>
+      </div>
+
+      <!-- EDITOR + PREVIEW -->
+      <div id="workspace">
+
+        <!-- EDITOR PANEL -->
+        <div id="editor-panel">
+          <div id="editor-toolbar">
+            <span id="editor-file-info" class="toolbar-info"></span>
+            <div class="toolbar-actions">
+              <button class="tool-btn" id="btn-save" title="Guardar (Ctrl+S)">SAV</button>
+              <button class="tool-btn" id="btn-format" title="Formatear documento">FMT</button>
+              <button class="tool-btn" id="btn-clean" title="Limpiar archivos auxiliares">CLN</button>
+            </div>
+          </div>
+          <div id="editor-wrap">
+            <div id="line-numbers"></div>
+            <textarea id="editor" spellcheck="false" placeholder="Abre o crea un archivo .tex para empezar..."></textarea>
+            <div id="editor-overlay"></div>
+          </div>
+        </div>
+
+        <!-- RESIZE HANDLE -->
+        <div id="resize-handle"></div>
+
+        <!-- PREVIEW PANEL -->
+        <div id="preview-panel">
+          <div id="preview-toolbar">
+            <span class="toolbar-info">Vista previa PDF</span>
+            <div class="toolbar-actions">
+              <span id="prev-status" class="status-badge idle">Sin compilar</span>
+              <button class="tool-btn" id="btn-zoom-out" title="Reducir"> - </button>
+              <span id="zoom-level">100%</span>
+              <button class="tool-btn" id="btn-zoom-in" title="Ampliar"> + </button>
+              <button class="tool-btn" id="btn-open-pdf" title="Abrir en visor externo">PDF</button>
+            </div>
+          </div>
+          <div id="preview-content">
+            <div class="preview-placeholder">
+              <div class="ph-icon">⚗</div>
+              <div class="ph-title">TeXForge</div>
+              <div class="ph-sub">Compila tu documento para ver el resultado aquí</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- LOG PANEL -->
+      <div id="log-panel" class="collapsed">
+        <div id="log-header">
+          <button id="btn-toggle-log">▸ LOG DE COMPILACION</button>
+          <div id="log-summary"></div>
+          <button id="btn-clear-log">Limpiar</button>
+        </div>
+        <div id="log-content"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div id="statusbar">
+    <span id="sb-engine">pdfLaTeX</span>
+    <span class="sb-sep">|</span>
+    <span id="sb-pos">Ln 1, Col 1</span>
+    <span class="sb-sep">|</span>
+    <span id="sb-encoding">UTF-8</span>
+    <span class="sb-sep">|</span>
+    <span id="sb-file">Sin archivo</span>
+    <span style="flex:1"></span>
+    <span id="sb-errors" class="sb-errors hidden"></span>
+    <span id="sb-warnings" class="sb-warnings hidden"></span>
+    <span id="sb-autosave" class="sb-info">Autoguardado: on</span>
+  </div>
+
+
+
+  <!-- CONTEXT MENUS -->
+  <div id="ctx-file" class="ctx-menu">
+    <div class="ctx-item" data-action="open">[ ABRIR ]</div>
+    <div class="ctx-item" data-action="rename">[ RENOMBRAR ]</div>
+    <div class="ctx-item" data-action="color">[ COLOR TAG ]</div>
+    <div class="ctx-item" data-action="move">[ MOVER ]</div>
+    <div class="ctx-item" data-action="duplicate">[ DUPLICAR ]</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" data-action="reveal">[ EXPLORADOR ]</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item danger" data-action="delete">[ ELIMINAR ]</div>
+  </div>
+
+  <div id="ctx-folder" class="ctx-menu">
+    <div class="ctx-item" data-action="new-file">[ NUEVO .TEX ]</div>
+    <div class="ctx-item" data-action="new-folder">[ NUEVA DIR ]</div>
+    <div class="ctx-item" data-action="rename-folder">[ RENOMBRAR ]</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" data-action="reveal-folder">[ EXPLORADOR ]</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item danger" data-action="delete-folder">[ ELIMINAR DIR ]</div>
+  </div>
+
+  <!-- COLOR PICKER POPUP -->
+  <div id="color-picker-popup" class="hidden">
+    <div class="color-title">Color de etiqueta</div>
+    <div class="color-swatches">
+      <span class="swatch" data-color="" style="background:#45475a" title="Ninguno">✕</span>
+      <span class="swatch" data-color="red" style="background:#f38ba8"></span>
+      <span class="swatch" data-color="green" style="background:#a6e3a1"></span>
+      <span class="swatch" data-color="blue" style="background:#89b4fa"></span>
+      <span class="swatch" data-color="yellow" style="background:#f9e2af"></span>
+      <span class="swatch" data-color="purple" style="background:#cba6f7"></span>
+      <span class="swatch" data-color="orange" style="background:#fab387"></span>
+    </div>
+  </div>
+
+  <!-- RENAME INPUT -->
+  <div id="rename-popup" class="hidden">
+    <input type="text" id="rename-input" placeholder="Nuevo nombre...">
+    <div class="rename-actions">
+      <button id="rename-confirm">✓ Confirmar</button>
+      <button id="rename-cancel">✕ Cancelar</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-overlay" class="hidden">
+    <div id="settings-modal">
+      <div id="settings-header">
+        <span>⚙ Configuración</span>
+        <button id="settings-close">✕</button>
+      </div>
+      <div id="settings-body">
+        <div class="setting-group">
+          <div class="setting-label">Color de acento</div>
+          <div class="accent-swatches">
+            <span class="a-swatch" data-color="#89b4fa" style="background:#89b4fa"></span>
+            <span class="a-swatch" data-color="#a6e3a1" style="background:#a6e3a1"></span>
+            <span class="a-swatch" data-color="#f38ba8" style="background:#f38ba8"></span>
+            <span class="a-swatch" data-color="#cba6f7" style="background:#cba6f7"></span>
+            <span class="a-swatch" data-color="#f9e2af" style="background:#f9e2af"></span>
+            <span class="a-swatch" data-color="#fab387" style="background:#fab387"></span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Tamaño de fuente del editor</div>
+          <input type="range" id="setting-fontsize" min="10" max="20" value="13">
+          <span id="setting-fontsize-val">13px</span>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Tamaño de tabulación</div>
+          <select id="setting-tabsize">
+            <option value="2">2 espacios</option>
+            <option value="4">4 espacios</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Ajuste de línea</div>
+          <label class="toggle"><input type="checkbox" id="setting-wordwrap"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Autoguardado</div>
+          <label class="toggle"><input type="checkbox" id="setting-autosave" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Motor de compilación por defecto</div>
+          <select id="setting-engine">
+            <option value="pdflatex">pdfLaTeX</option>
+            <option value="xelatex">XeLaTeX</option>
+            <option value="lualatex">LuaLaTeX</option>
+          </select>
+        </div>
+      </div>
+      <div id="settings-footer">
+        <button id="settings-save">Guardar configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

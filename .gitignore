@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+*.exe
+*.log
+texforge-settings.json
+last-workspace.txt
